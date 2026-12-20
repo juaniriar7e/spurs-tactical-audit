@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tottenham Hotspur Tactical Audit (2024–2026) — Data Investigation</title>
+  <meta name="description" content="An independent, data-driven investigation into why Thomas Frank's Tottenham stalled, what the numbers reveal about Roberto De Zerbi, and how to build the squad." />
+  <meta name="author" content="Juan Pablo Iriarte García" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Tottenham Hotspur Tactical Audit (2024–2026): Why Thomas Frank Failed &amp; What the Data Says About De Zerbi" />
+  <meta property="og:description" content="1,701 Big-5 European players, 70 managerial systems, injury-factor isolation, and realistic January 2027 transfer targets." />
+  <meta property="og:image" content="figures/suggested_managers_table.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tottenham Hotspur Tactical Audit (2024–2026)" />
+  <meta name="twitter:description" content="Why Thomas Frank's attack fell 31%, why injuries don't explain it, and how De Zerbi's early 2026/27 rebuild grades out." />
+  <meta name="twitter:image" content="figures/suggested_managers_table.png" />
+
+  <!-- Editorial Typography: Newsreader + IBM Plex Sans + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+
+  <!-- Minimalist Top Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <span class="top-bar-brand">DATA INVESTIGATION · PREMIER LEAGUE 2024–2027</span>
+      <div class="top-bar-actions">
+        <a class="action-link action-link--primary" href="tottenham_tactical_audit_report_en.pdf" download>Download PDF</a>
+        <a class="action-link" href="https://github.com/juaniriar7e/spurs-tactical-audit" target="_blank" rel="noopener noreferrer">View Repository</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Editorial Magazine Masthead -->
+  <section class="masthead">
+    <div class="masthead-inner">
+      <p class="kicker">Tactical Fit &amp; Squad Audit · Tottenham Hotspur</p>
+      <h1 class="headline">Why Thomas Frank's Tottenham Stalled, What the Data Says About Roberto De Zerbi, and How to Build the Squad</h1>
+      <p class="standfirst">An independent investigation across Europe's Big Five leagues (1,701 players in 2024/25), three Premier League seasons of match-by-match data, and 70 European managerial systems—separating structural mismatch from bad luck.</p>
+
+      <div class="byline-row">
+        <div class="byline-meta">
+          <span class="byline-author">Juan Pablo Iriarte García</span>
+          <span class="byline-sep">/</span>
+          <span>December 2026</span>
+          <span class="byline-sep">/</span>
+          <span class="byline-universe">Universe: 1,701 Big-5 Players · 70 Systems · 86 Spurs PL Matches</span>
+        </div>
+      </div>
+
+      <div class="kpi-strip" aria-label="Headline audit metrics">
+        <div class="kpi-cell">
+          <div class="kpi-label">Frank Attack Drop</div>
+          <div class="kpi-value neg">1.58 → 1.09</div>
+          <div class="kpi-note">xG per match (-31%); Brentford stayed at 1.59 without him.</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Injury vs. xG Link</div>
+          <div class="kpi-value">r = +0.06</div>
+          <div class="kpi-note">Healthy vs. depleted XIs both flat at 1.09 xG/match.</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Manager Fit Rank</div>
+          <div class="kpi-value"><span class="pos">#6</span> vs. <span class="neg">#30</span></div>
+          <div class="kpi-note">De Zerbi vs. Frank on Europe's realistic shortlist.</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">De Zerbi Home Shift</div>
+          <div class="kpi-value pos">+70% xA</div>
+          <div class="kpi-note">Home xA jumped 0.79 → 1.33; goals against 1.71 → 1.10.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Asymmetric Editorial Layout -->
+  <div class="page-shell">
+    <!-- Sticky Desktop Table of Contents -->
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-heading">Contents</p>
+      <p id="toc-readtime" class="toc-readtime">10 min read · 9 figures</p>
+      <nav>
+        <ol class="toc-list">
+          <li class="toc-item"><a class="toc-link is-active" href="#executive-summary">Executive Summary</a></li>
+          <li class="toc-item"><a class="toc-link" href="#frank-autopsy">1. The Thomas Frank Autopsy</a></li>
+          <li class="toc-item"><a class="toc-link" href="#counterfactual">2. What Frank Actually Needed</a></li>
+          <li class="toc-item"><a class="toc-link" href="#suggested-managers">3. Realistic Manager Shortlist</a></li>
+          <li class="toc-item"><a class="toc-link" href="#de-zerbi-era">4. The De Zerbi Era (GW 1–10)</a></li>
+          <li class="toc-item"><a class="toc-link" href="#signings-audit">5. Grading 25/26 &amp; 26/27 Signings</a></li>
+          <li class="toc-item"><a class="toc-link" href="#roadmap-winter">6. Squad Roadmap &amp; Jan 2027</a></li>
+          <li class="toc-item"><a class="toc-link" href="#methodology">Methodology &amp; Limits</a></li>
+        </ol>
+      </nav>
+    </aside>
+
+    <!-- Primary Reading Column -->
+    <main class="article-body">
+      <!-- Mobile Collapsible TOC -->
+      <details class="mobile-toc">
+        <summary><span>Contents · 8 Sections</span><span>+</span></summary>
+        <ul>
+          <li><a href="#executive-summary">Executive Summary</a></li>
+          <li><a href="#frank-autopsy">1. The Thomas Frank Autopsy</a></li>
+          <li><a href="#counterfactual">2. What Frank Actually Needed</a></li>
+          <li><a href="#suggested-managers">3. Realistic Manager Shortlist</a></li>
+          <li><a href="#de-zerbi-era">4. The De Zerbi Era (GW 1–10)</a></li>
+          <li><a href="#signings-audit">5. Grading 25/26 &amp; 26/27 Signings</a></li>
+          <li><a href="#roadmap-winter">6. Squad Roadmap &amp; Jan 2027</a></li>
+          <li><a href="#methodology">Methodology &amp; Limits</a></li>
+        </ul>
+      </details>
+
+      <!-- EXECUTIVE SUMMARY -->
+      <section id="executive-summary" class="article-section">
+        <p class="section-num">Overview</p>
+        <h2>Five Findings—Including Where the Data Surprised Us</h2>
+        <p>When Tottenham Hotspur parted ways with Ange Postecoglou after winning the 2024/25 UEFA Europa League and hired Brentford's Thomas Frank, the surface-level narrative was simple: <em>“Spurs traded chaos for structure.”</em> Looking closely at the numbers across three seasons tells a far more nuanced—and far more honest—story. Some initial assumptions were confirmed; others were overturned by the evidence.</p>
+
+        <ol class="finding-list">
+          <li>
+            <span class="finding-idx">01</span>
+            <div><strong>Frank's attack collapsed by 31%—and injuries do not explain it.</strong> Spurs fell from <span class="num">1.58</span> to <span class="num neg">1.09 xG</span> per match under Frank, while Brentford without him stayed at <span class="num">1.59</span>. Match-by-match testing across all 38 games shows zero link between squad availability and attacking output (<span class="num">r = +0.06</span>): healthy and depleted lineups both averaged <span class="num">1.09 xG</span>. Injuries cost roughly <span class="num">0.47</span> points per match, not the attacking drought.</div>
+          </li>
+          <li>
+            <span class="finding-idx">02</span>
+            <div><strong>The mismatch was surgical, not philosophical caricature.</strong> On club-wide averages, Spurs and Brentford ranked 35th-closest among 190 Premier League pairs. The breakdown came at the positional level: Frank ranked <span class="num neg">#30</span> on Europe's realistic shortlist (<span class="num neg">#33</span> overall) with negative fit on Spurs' high-talent core (<span class="num neg">-0.071</span>), driven by a direct clash with Spurs' centre-backs (<span class="num neg">-0.141</span>) and full-backs (<span class="num neg">-0.207</span>).</div>
+          </li>
+          <li>
+            <span class="finding-idx">03</span>
+            <div><strong>The 2025/26 transfer window actively fought its own manager.</strong> Only <strong>João Palhinha</strong> (<span class="num pos">83.6%</span> Frank fit) matched Frank's blueprint—and logged 2,192 strong minutes. Meanwhile, Spurs handed Frank <strong>Xavi Simons</strong> (<span class="num neg">7.8%</span> Frank fit) and <strong>Randal Kolo Muani</strong> (<span class="num neg">10.7%</span> Frank fit, collapsing to <span class="num">8.2</span> BPS/90).</div>
+          </li>
+          <li>
+            <span class="finding-idx">04</span>
+            <div><strong>Roberto De Zerbi was #6 realistic (#8 overall)—not #1—but early 2026/27 signs are strong at home.</strong> Based purely on Spurs' 2024/25 players and lowest transition cost, <strong>Sebastian Hoeneß</strong> (Stuttgart, <span class="num pos">#1</span>) and <strong>Vincenzo Italiano</strong> (Bologna, <span class="num pos">#2</span>) offered even cleaner fits. Still, De Zerbi has cut goals conceded from <span class="num">1.71 → 1.10</span> per match and lifted home xA by <span class="num pos">+70%</span> (<span class="num">0.79 → 1.33</span>). Away form (<span class="num">0.95 xG</span>) remains the clear work-in-progress.</div>
+          </li>
+          <li>
+            <span class="finding-idx">05</span>
+            <div><strong>Real-world context overturned several model warnings.</strong> <strong>Micky van de Ven</strong> was vetoed under Frank (<span class="num">2.1%</span>) yet still played over 3,000 minutes once fit; young talents <strong>Mathys Tel</strong>, <strong>Lucas Bergvall</strong>, and <strong>Archie Gray</strong> looked artificially low in 2024/25 due to age or playing out of position; and 2026/27 midfield additions <strong>Mateus Fernandes</strong> and <strong>Conor Gallagher</strong> are outperforming their pre-transfer stylistic warnings.</div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- SECTION 1: AUTOPSY -->
+      <section id="frank-autopsy" class="article-section">
+        <p class="section-num">Section 01</p>
+        <h2>The Autopsy: Why Thomas Frank's Tottenham Stalled</h2>
+        <p>Before running any predictive model, the match-by-match Premier League baseline across three coaching eras lays out the central divergence: Brentford kept creating chances without Thomas Frank, while Tottenham lost nearly half a goal of expected attacking output every single match.</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 01 · Tottenham vs. Brentford Premier League Trajectory (2024/25–2026/27)</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Era (Club)</th>
+                  <th class="is-num">Matches</th>
+                  <th class="is-num">Pts / Match</th>
+                  <th class="is-num">Goals For</th>
+                  <th class="is-num">Goals Against</th>
+                  <th class="is-num">xG / Match</th>
+                  <th class="is-num">xA / Match</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Postecoglou 24/25</strong> (Spurs)</td>
+                  <td class="is-num">38</td>
+                  <td class="is-num">1.00</td>
+                  <td class="is-num">1.68</td>
+                  <td class="is-num">1.71</td>
+                  <td class="is-num">1.58</td>
+                  <td class="is-num">0.95</td>
+                </tr>
+                <tr class="row-warning">
+                  <td><strong>Thomas Frank 25/26</strong> (Spurs)</td>
+                  <td class="is-num">38</td>
+                  <td class="is-num">1.08</td>
+                  <td class="is-num neg">1.26</td>
+                  <td class="is-num">1.50</td>
+                  <td class="is-num neg">1.09</td>
+                  <td class="is-num neg">0.73</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Roberto De Zerbi 26/27</strong> (Spurs, GW 1–10)</td>
+                  <td class="is-num">10</td>
+                  <td class="is-num pos">1.20</td>
+                  <td class="is-num">1.00</td>
+                  <td class="is-num pos">1.10</td>
+                  <td class="is-num pos">1.24</td>
+                  <td class="is-num pos">0.96</td>
+                </tr>
+                <tr class="row-benchmark">
+                  <td>Benchmark: Brentford 24/25 (with Frank)</td>
+                  <td class="is-num">38</td>
+                  <td class="is-num">1.47</td>
+                  <td class="is-num">1.74</td>
+                  <td class="is-num">1.50</td>
+                  <td class="is-num">1.61</td>
+                  <td class="is-num">1.01</td>
+                </tr>
+                <tr class="row-benchmark">
+                  <td>Benchmark: Brentford 25/26 (without Frank)</td>
+                  <td class="is-num">38</td>
+                  <td class="is-num">1.39</td>
+                  <td class="is-num">1.45</td>
+                  <td class="is-num">1.37</td>
+                  <td class="is-num">1.59</td>
+                  <td class="is-num">0.95</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Source: Premier League match-level FPL logs (2024/25–2026/27 GW 10). Spurs 25/26 dropped -0.49 xG/match and -0.22 xA/match relative to 24/25.</p>
+        </div>
+
+        <h3>Home Meltdown and Big-6 Struggles</h3>
+        <p>Splitting 2025/26 by venue and opponent tier exposes where Frank's approach broke down. At Tottenham Hotspur Stadium—where opponents sit deep and force Spurs to break down compact blocks—Frank's side averaged just <span class="num neg">0.79 points per match</span> and conceded <span class="num neg">1.63 goals per match</span>. Against the Big Six, Spurs managed <span class="num neg">0.60 points</span> and <span class="num neg">0.85 xG</span> across 10 games. Under De Zerbi's first five home league games, Spurs jumped to <span class="num pos">1.40 points</span>, <span class="num pos">1.54 xG (+34%)</span>, and <span class="num pos">1.33 xA (+70%)</span>.</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 02 · Context Splits: Thomas Frank (25/26) vs. Roberto De Zerbi (26/27 GW 1–10)</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Context Split</th>
+                  <th class="is-num">Games (25/26 · 26/27)</th>
+                  <th class="is-num">Frank Pts · xG · xA</th>
+                  <th class="is-num">De Zerbi Pts · xG · xA</th>
+                  <th>Key Shift</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-highlight">
+                  <td><strong>Home</strong></td>
+                  <td class="is-num">19 · 5</td>
+                  <td class="is-num neg">0.79 · 1.15 · 0.79</td>
+                  <td class="is-num pos">1.40 · 1.54 · 1.33</td>
+                  <td><span class="pos">+0.61 Pts · +34% xG · +70% xA</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Away</strong></td>
+                  <td class="is-num">19 · 5</td>
+                  <td class="is-num">1.37 · 1.03 · 0.67</td>
+                  <td class="is-num">1.00 · 0.95 · 0.58</td>
+                  <td>Away chance creation still lagging</td>
+                </tr>
+                <tr>
+                  <td><strong>vs. Big 6</strong></td>
+                  <td class="is-num">10 · 2</td>
+                  <td class="is-num neg">0.60 · 0.85 · 0.48</td>
+                  <td class="is-num pos">2.00 · 1.18 · 0.65</td>
+                  <td>Early defensive control (<span class="num">0.50</span> GA/match)</td>
+                </tr>
+                <tr>
+                  <td><strong>vs. Rest of League</strong></td>
+                  <td class="is-num">28 · 8</td>
+                  <td class="is-num">1.25 · 1.18 · 0.82</td>
+                  <td class="is-num">1.00 · 1.26 · 1.04</td>
+                  <td>Higher creation (<span class="pos">+27% xA</span>), clinical gap</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 01 — CONSISTENCY &amp; CONTEXT SPLITS</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/consistency_and_context_splits.png" alt="Spurs player BPS consistency scatter and Frank vs De Zerbi context splits" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Home creation flipped immediately under De Zerbi.</strong> Left: individual match-to-match consistency (median BPS vs. spread; bottom-right represents reliable elite output, led in 26/27 by Savinho, Sandro Tonali, and Mateus Fernandes). Right: Home/Away and Big 6 splits comparing Frank 25/26 against De Zerbi 26/27.</figcaption>
+        </figure>
+
+        <h3>The "Injury Excuse" Test: Separating Bad Luck from Bad Fit</h3>
+        <p>A fair counter-argument to any 2025/26 autopsy is Tottenham's injury list: Dejan Kulusevski missed the entire season, James Maddison played 34 minutes, and Dominic Solanke and Destiny Udogie missed long stretches. To isolate injury impact from tactical friction, we measured the exact share of minutes played by Spurs' 2024/25 Core XI across all 38 matches of 2025/26.</p>
+
+        <blockquote class="pull-quote">“Injuries cost Tottenham nearly half a point per game (1.30 vs. 0.83 Pts/match)—but they had zero effect on the team's 1.09 xG attacking ceiling.”</blockquote>
+
+        <p>In the 20 matches with Spurs' healthiest retained core (<span class="num">≥ 48.4%</span> availability), the team averaged <span class="num">1.094 xG</span>. In the 18 most depleted matches, they averaged <span class="num">1.088 xG</span> (<span class="num">r = +0.06, p = 0.71</span>). Injuries made results worse; the tactical mismatch capped the attack regardless of who was healthy.</p>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 02 — ISOLATING THE INJURY FACTOR (2025/26)</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/availability_vs_xg_2526.png" alt="Retained Core XI availability vs team xG across all 38 matches of 2025/26" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>A flat attacking ceiling across 38 matchweeks.</strong> Left: GW 1–38 timeline of Retained Core XI availability vs. match xG. Right: scatter showing near-zero correlation between squad health and expected goals (<span class="num">r = +0.06</span>), contrasted with the meaningful points gap (<span class="num">1.30</span> vs. <span class="num">0.83</span> Pts/match).</figcaption>
+        </figure>
+
+        <h3>Where the Roster Clashed with Frank's Blueprint</h3>
+        <p>Mapping 1,701 Big-5 players in 2024/25 shows that Spurs' defenders were built for high-line possession, not aerial box defending. <strong>Micky van de Ven</strong> (<span class="num neg">2.1%</span> Frank fit) and <strong>Ben Davies</strong> (<span class="num neg">24.1%</span>) both triggered aerial-duel dealbreakers under Frank. Shifting to De Zerbi lifts van de Ven by <span class="num pos">+72.7 percentile points</span> (<span class="num">2.1% → 74.8%</span>), <strong>Destiny Udogie</strong> by <span class="num pos">+34.3 points</span> (<span class="num">60.2% → 94.6%</span>), <strong>Dominic Solanke</strong> by <span class="num pos">+20.5 points</span>, and <strong>Cristian Romero</strong> by <span class="num pos">+14.1 points</span>.</p>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 03 — BIG-5 TACTICAL MAP (PCA / GMM)</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/pca_gmm_tactical_map.png" alt="PCA and GMM tactical map of 1,701 Big-5 players highlighting Tottenham and Brentford" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Why the clash was positional rather than global.</strong> Overall club centroids were moderately close (#35/190 Premier League pairs), but Spurs' defensive and wide profiles clustered in associative possession zones far removed from Brentford's box-defending anchors.</figcaption>
+        </figure>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 04 — 2D SQUAD AUDIT QUADRANTS (FRANK VS. DE ZERBI)</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/squad_audit_quadrants_2d.png" alt="Side-by-side 2D Squad Audit quadrants comparing Thomas Frank and Roberto De Zerbi" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Intrinsic Quality (per 100 touches) vs. Tactical Fit.</strong> Crimson X markers denote hard dealbreaker flags. Under De Zerbi, Spurs' defensive spine (Romero, van de Ven, Porro, Udogie, Spence) consolidates cleanly inside the Untouchable Core quadrant.</figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 2: COUNTERFACTUAL -->
+      <section id="counterfactual" class="article-section">
+        <p class="section-num">Section 02</p>
+        <h2>The Counterfactual: What Players Would Have Made Frank Work?</h2>
+        <p>Had Tottenham committed to building <em>for</em> Thomas Frank instead of asking a high-line possession roster to play a direct aerial game, our scouting engine—filtering Europe's Big Five leagues (2024/25) for Top-25% quality players with zero dealbreakers—points to a dramatically different recruitment profile.</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 03 · Counterfactual Big-5 Shortlist for Thomas Frank (2024/25 Baseline)</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Position</th>
+                  <th>Top Algorithmic Targets (24/25 Club)</th>
+                  <th>Structural Gap Solved for Frank</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Centre-Back</strong></td>
+                  <td><strong>Leo Skiri Østigård</strong> (Rennes), <strong>Mickael Nade</strong> (Saint-Étienne), <strong>M. Abdelmoneim</strong> (Nice)</td>
+                  <td>Aerial box dominance &amp; clearances where van de Ven and Davies were exposed.</td>
+                </tr>
+                <tr>
+                  <td><strong>Full-Back</strong></td>
+                  <td><strong>Marcos Llorente</strong> (Atlético), <strong>P. Frankowski</strong> (Lens), <strong>Alessio Zerbin</strong> (Venezia)</td>
+                  <td>Touchline stamina and high-volume crossing over inverted buildup playmakers.</td>
+                </tr>
+                <tr>
+                  <td><strong>Central Midfield</strong></td>
+                  <td><strong>Pepelu</strong> (Valencia), <strong>Dani Ceballos</strong> (Real Madrid), <strong>Youri Tielemans</strong> (Aston Villa)</td>
+                  <td>Defensive-third density, dead-ball delivery, and direct vertical passing.</td>
+                </tr>
+                <tr>
+                  <td><strong>Winger / AM</strong></td>
+                  <td><strong>Chidera Ejuke</strong> (Sevilla), <strong>Yankuba Minteh</strong> (Brighton), <strong>Jann-Fiete Arp</strong> (Kiel)</td>
+                  <td>Vertical transition burst and off-ball pressing work rate.</td>
+                </tr>
+                <tr>
+                  <td><strong>Striker</strong></td>
+                  <td><strong>Alexander Sørloth</strong> (Atlético), <strong>Gonçalo Ramos</strong> (PSG), <strong>Serhou Guirassy</strong> (Dortmund)</td>
+                  <td>Physical aerial focal points to win long balls and finish transitions.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 05 — FRANK AUTOPSY: POST-MORTEM &amp; SHAP DRIVERS</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/lgbm_shap_frank_autopsy.png" alt="Thomas Frank post-mortem minutes delta and Brentford Ridge SHAP feature drivers" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Brentford feature drivers applied to Spurs 24/25.</strong> Left: ex-ante Frank fit vs. actual 25/26 minutes change. Center &amp; Right: global and individual SHAP attributions showing how low clearance/direct-action volumes penalized Spurs' associative profiles.</figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 3: SUGGESTED MANAGERS -->
+      <section id="suggested-managers" class="article-section">
+        <p class="section-num">Section 03</p>
+        <h2>Who Should Spurs Have Hired? (Realistic Managerial Shortlist)</h2>
+        <p>Inverting the problem: <strong>instead of replacing half the squad to suit a coach, which realistically attainable European managers best fit the players Tottenham already had in 2024/25?</strong></p>
+        <p>We evaluated 70 European club systems with full five-line coverage (<span class="mono">CB, FB, CM, W_AM, ST</span>), normalizing within each league to eliminate Premier League vs. Ligue 1 tempo bias, and ranking managers by <strong>Player-Level Positional Fit</strong> combined with <strong>Transition Cost</strong> (the share of Spurs' core starters who clash with the system).</p>
+        <p>To keep the shortlist realistic, three unattainable candidates are excluded from the continuous ranking (while preserved in the full database): <strong>Antonio Conte</strong> (#3 overall — former Spurs manager, 2021–2023), <strong>Xabi Alonso</strong> (#7 overall — untouchable Real Madrid trajectory), and <strong>Luis Enrique</strong> (#9 overall — untouchable at Paris S-G).</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 04 · Realistic Managerial Shortlist for Spurs' 2024/25 Squad (Continuous Rank #1–#8 vs. Benchmarks)</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="is-num">Rank</th>
+                  <th>Manager (24/25)</th>
+                  <th>Club</th>
+                  <th class="is-num">Combined</th>
+                  <th class="is-num">Squad Fit</th>
+                  <th class="is-num">Core Fit</th>
+                  <th class="is-num">Trans. Cost</th>
+                  <th class="is-num">Boost / Clash</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="is-num">1</td>
+                  <td><strong>Sebastian Hoeneß</strong></td>
+                  <td>Stuttgart</td>
+                  <td class="is-num pos">0.704</td>
+                  <td class="is-num">+0.172</td>
+                  <td class="is-num">+0.225</td>
+                  <td class="is-num pos">0.077</td>
+                  <td class="is-num">11 / 2</td>
+                </tr>
+                <tr>
+                  <td class="is-num">2</td>
+                  <td><strong>Vincenzo Italiano</strong></td>
+                  <td>Bologna</td>
+                  <td class="is-num pos">0.691</td>
+                  <td class="is-num">+0.106</td>
+                  <td class="is-num">+0.211</td>
+                  <td class="is-num pos">0.054</td>
+                  <td class="is-num">8 / 1</td>
+                </tr>
+                <tr>
+                  <td class="is-num">3</td>
+                  <td><strong>Marco Baroni</strong></td>
+                  <td>Lazio</td>
+                  <td class="is-num">0.675</td>
+                  <td class="is-num">+0.165</td>
+                  <td class="is-num">+0.309</td>
+                  <td class="is-num">0.153</td>
+                  <td class="is-num">10 / 4</td>
+                </tr>
+                <tr>
+                  <td class="is-num">4</td>
+                  <td><strong>Míchel</strong></td>
+                  <td>Girona</td>
+                  <td class="is-num">0.670</td>
+                  <td class="is-num">+0.159</td>
+                  <td class="is-num">+0.213</td>
+                  <td class="is-num">0.160</td>
+                  <td class="is-num">11 / 2</td>
+                </tr>
+                <tr>
+                  <td class="is-num">5</td>
+                  <td><strong>Carlos Corberán</strong></td>
+                  <td>Valencia</td>
+                  <td class="is-num">0.665</td>
+                  <td class="is-num">+0.091</td>
+                  <td class="is-num">+0.057</td>
+                  <td class="is-num">0.115</td>
+                  <td class="is-num">7 / 3</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td class="is-num"><strong>6</strong></td>
+                  <td><strong>Roberto De Zerbi</strong></td>
+                  <td><strong>Marseille</strong></td>
+                  <td class="is-num pos"><strong>0.661</strong></td>
+                  <td class="is-num"><strong>+0.150</strong></td>
+                  <td class="is-num pos"><strong>+0.221</strong></td>
+                  <td class="is-num"><strong>0.180</strong></td>
+                  <td class="is-num"><strong>9 / 4</strong></td>
+                </tr>
+                <tr>
+                  <td class="is-num">7</td>
+                  <td><strong>Gian Piero Gasperini</strong></td>
+                  <td>Atalanta</td>
+                  <td class="is-num">0.659</td>
+                  <td class="is-num">+0.182</td>
+                  <td class="is-num">+0.331</td>
+                  <td class="is-num">0.214</td>
+                  <td class="is-num">9 / 4</td>
+                </tr>
+                <tr>
+                  <td class="is-num">8</td>
+                  <td><strong>Bruno Génésio</strong></td>
+                  <td>Lille</td>
+                  <td class="is-num">0.659</td>
+                  <td class="is-num">+0.187</td>
+                  <td class="is-num">+0.292</td>
+                  <td class="is-num">0.220</td>
+                  <td class="is-num">9 / 5</td>
+                </tr>
+                <tr class="row-warning">
+                  <td class="is-num"><strong>30</strong></td>
+                  <td><strong>Thomas Frank</strong></td>
+                  <td><strong>Brentford</strong></td>
+                  <td class="is-num neg"><strong>0.571</strong></td>
+                  <td class="is-num"><strong>+0.005</strong></td>
+                  <td class="is-num neg"><strong>-0.071</strong></td>
+                  <td class="is-num neg"><strong>0.302</strong></td>
+                  <td class="is-num"><strong>6 / 6</strong></td>
+                </tr>
+                <tr class="row-benchmark">
+                  <td class="is-num">66</td>
+                  <td>José Bordalás (extreme)</td>
+                  <td>Getafe</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num neg">-0.252</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num neg">0.520</td>
+                  <td class="is-num">Worst fit</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Lower Transition Cost (0–1 scale) means fewer Spurs starters clash with the incoming manager's positional blueprint. Out of 67 realistic European clubs with all 5 positional lines represented.</p>
+        </div>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 06 — REALISTIC MANAGERIAL SHORTLIST &amp; LINE HEATMAP</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/suggested_managers_table.png" alt="Realistic managerial shortlist bar chart and positional line fit heatmap" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Why Sebastian Hoeneß (#1) and Roberto De Zerbi (#6) outclass Thomas Frank (#30).</strong> The positional heatmap isolates Frank's structural failure in red across Spurs' back four (<span class="num neg">CB -0.141</span>, <span class="num neg">FB -0.206</span>) and nearly double the transition cost of De Zerbi.</figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 4: DE ZERBI ERA -->
+      <section id="de-zerbi-era" class="article-section">
+        <p class="section-num">Section 04</p>
+        <h2>The De Zerbi Era So Far (2026/27, First 10 Matches)</h2>
+        <p>Ten league matches is still a small sample, so raw per-90 rates can easily mislead—a cameo of 20–40 minutes can make a substitute look like the best player in England. To guard against small-sample noise, we apply a statistical shrinkage adjustment that pulls low-minute averages back toward positional baselines proportionally to minutes played.</p>
+        <p>Even with that conservative filter, the 5-match rolling curve confirms a genuine structural rebound: goals conceded fell to <span class="num pos">1.10 per match</span>, home xG jumped to <span class="num pos">1.54</span>, and the squad's top adjusted performers—<strong>James Maddison</strong> (<span class="num">22.1</span>), <strong>Mohammed Kudus</strong> (<span class="num">21.1</span>), <strong>Savinho</strong> (<span class="num">19.4</span>), <strong>Mateus Fernandes</strong> (<span class="num">19.1</span>), and <strong>Mathys Tel</strong> (<span class="num">18.5</span>)—are driving chance creation in central and wide pockets.</p>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 07 — 5-MATCH ROLLING CURVE &amp; SMALL-SAMPLE ADJUSTMENT</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/rolling_adaptation_and_shrinkage.png" alt="Tottenham 5-match rolling FPL trajectory across 3 managers and De Zerbi 26/27 shrinkage forest plot" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>An unmistakable upward turn in 2026/27.</strong> Left: 5-match rolling team BPS/90 and xGI/90 across Postecoglou, Frank, and De Zerbi (GW 1–10). Right: raw vs. small-sample-adjusted BPS/90 with 95% credible intervals; amber markers highlight players below 540 minutes.</figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 5: SIGNINGS AUDIT -->
+      <section id="signings-audit" class="article-section">
+        <p class="section-num">Section 05</p>
+        <h2>Grading Tottenham's 2025/26 and 2026/27 Signings</h2>
+        <p>Tracing every post-2024/25 signing back to their full <strong>2024/25 European club stats</strong>—and comparing that pre-transfer DNA against their real Tottenham output—reveals a night-and-day contrast between the confused 2025/26 window and the far more coherent 2026/27 rebuild.</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 05 · Pre-Transfer Tactical Fit (24/25 Big-5) vs. Spurs Reality (25/26 &amp; 26/27)</p>
+            <div class="filter-tabs" role="tablist" aria-label="Filter signings by transfer window">
+              <button class="filter-tab is-active" type="button" role="tab" aria-selected="true" data-window="all">All (13)</button>
+              <button class="filter-tab" type="button" role="tab" aria-selected="false" data-window="2526">2025/26 Window (5)</button>
+              <button class="filter-tab" type="button" role="tab" aria-selected="false" data-window="2627">2026/27 Window (8)</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table id="signings-table" class="data-table">
+              <thead>
+                <tr>
+                  <th>Window</th>
+                  <th>Player</th>
+                  <th>24/25 Club</th>
+                  <th class="is-num">Quality</th>
+                  <th class="is-num">Frank Fit</th>
+                  <th class="is-num">De Zerbi Fit</th>
+                  <th class="is-num">25/26 (Min · BPS)</th>
+                  <th class="is-num">26/27 (Min · Adj.)</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-window="2526">
+                  <td class="mono">25/26</td>
+                  <td><strong>João Palhinha</strong></td>
+                  <td>Bayern Munich</td>
+                  <td class="is-num">26.6%</td>
+                  <td class="is-num pos">83.6%</td>
+                  <td class="is-num neg">33.3%</td>
+                  <td class="is-num">2,192m · 21.3</td>
+                  <td class="is-num">0m · —</td>
+                  <td>Built for Frank; sidelined under De Zerbi</td>
+                </tr>
+                <tr data-window="2526" class="row-warning">
+                  <td class="mono">25/26</td>
+                  <td><strong>Xavi Simons</strong></td>
+                  <td>RB Leipzig</td>
+                  <td class="is-num">64.6%</td>
+                  <td class="is-num neg">7.8%</td>
+                  <td class="is-num pos">67.0%</td>
+                  <td class="is-num">1,747m · 17.8</td>
+                  <td class="is-num">0m · —</td>
+                  <td>Severe Frank mismatch; fits De Zerbi when fit</td>
+                </tr>
+                <tr data-window="2526" class="row-warning">
+                  <td class="mono">25/26</td>
+                  <td><strong>Randal Kolo Muani</strong></td>
+                  <td>Juventus</td>
+                  <td class="is-num">62.8%</td>
+                  <td class="is-num neg">10.7%</td>
+                  <td class="is-num">49.8%</td>
+                  <td class="is-num neg">1,655m · 8.2</td>
+                  <td class="is-num">0m · —</td>
+                  <td>Frank mismatch; sharpest 25/26 drop</td>
+                </tr>
+                <tr data-window="2526" class="row-highlight">
+                  <td class="mono">25/26</td>
+                  <td><strong>Mohammed Kudus</strong></td>
+                  <td>West Ham</td>
+                  <td class="is-num">73.9%</td>
+                  <td class="is-num">56.9%</td>
+                  <td class="is-num pos">75.7%</td>
+                  <td class="is-num">1,535m · 15.1</td>
+                  <td class="is-num pos">534m · 21.1</td>
+                  <td>Unlocked by De Zerbi (+6.0 BPS/90 jump)</td>
+                </tr>
+                <tr data-window="2526">
+                  <td class="mono">25/26</td>
+                  <td><strong>Conor Gallagher</strong></td>
+                  <td>Atlético Madrid</td>
+                  <td class="is-num">15.2%</td>
+                  <td class="is-num">20.2%</td>
+                  <td class="is-num neg">16.2% (Veto)</td>
+                  <td class="is-num">1,183m · 16.1</td>
+                  <td class="is-num pos">316m · 18.7</td>
+                  <td>Surprise: pressing impact beating warning</td>
+                </tr>
+                <tr data-window="2627" class="row-highlight">
+                  <td class="mono">26/27</td>
+                  <td><strong>Sávio (Savinho)</strong></td>
+                  <td>Man City</td>
+                  <td class="is-num pos">97.9%</td>
+                  <td class="is-num">78.2%</td>
+                  <td class="is-num pos">99.6%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num pos">330m · 19.4</td>
+                  <td>Elite De Zerbi Fit — consistent creator</td>
+                </tr>
+                <tr data-window="2627" class="row-highlight">
+                  <td class="mono">26/27</td>
+                  <td><strong>Jan Paul van Hecke</strong></td>
+                  <td>Brighton</td>
+                  <td class="is-num pos">95.8%</td>
+                  <td class="is-num">37.7%</td>
+                  <td class="is-num pos">97.6%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">900m · 17.0</td>
+                  <td>Elite De Zerbi Fit — #6 CB in Europe</td>
+                </tr>
+                <tr data-window="2627" class="row-highlight">
+                  <td class="mono">26/27</td>
+                  <td><strong>Andrew Robertson</strong></td>
+                  <td>Liverpool</td>
+                  <td class="is-num pos">91.9%</td>
+                  <td class="is-num">37.4%</td>
+                  <td class="is-num pos">94.0%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">664m · 17.7</td>
+                  <td>Elite De Zerbi Fit — veteran progression</td>
+                </tr>
+                <tr data-window="2627" class="row-highlight">
+                  <td class="mono">26/27</td>
+                  <td><strong>Omar Marmoush</strong></td>
+                  <td>Eint. Frankfurt</td>
+                  <td class="is-num pos">100.0%</td>
+                  <td class="is-num">42.1%</td>
+                  <td class="is-num pos">88.5%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">653m · 16.6</td>
+                  <td>Elite De Zerbi Fit — 0.27 xGI/90</td>
+                </tr>
+                <tr data-window="2627">
+                  <td class="mono">26/27</td>
+                  <td><strong>Marcos Senesi</strong></td>
+                  <td>Bournemouth</td>
+                  <td class="is-num">45.2%</td>
+                  <td class="is-num">67.5%</td>
+                  <td class="is-num pos">92.8%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">178m · 14.3</td>
+                  <td>Strong stylistic depth (small sample)</td>
+                </tr>
+                <tr data-window="2627">
+                  <td class="mono">26/27</td>
+                  <td><strong>Mateus Fernandes</strong></td>
+                  <td>Southampton</td>
+                  <td class="is-num">64.9%</td>
+                  <td class="is-num pos">89.8%</td>
+                  <td class="is-num neg">63.2% (Veto)</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num pos">513m · 19.1</td>
+                  <td>Surprise: thriving in pressing &amp; ball-winning</td>
+                </tr>
+                <tr data-window="2627">
+                  <td class="mono">26/27</td>
+                  <td><strong>Sandro Tonali</strong></td>
+                  <td>Newcastle Utd</td>
+                  <td class="is-num">46.3%</td>
+                  <td class="is-num">57.2%</td>
+                  <td class="is-num">42.8%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">877m · 17.6</td>
+                  <td>Reliable engine (Elite Consistency), modest buildup</td>
+                </tr>
+                <tr data-window="2627">
+                  <td class="mono">26/27</td>
+                  <td><strong>Tosin Adarabioyo</strong></td>
+                  <td>Chelsea</td>
+                  <td class="is-num">71.6%</td>
+                  <td class="is-num">40.3%</td>
+                  <td class="is-num">43.5%</td>
+                  <td class="is-num">—</td>
+                  <td class="is-num">75m · 15.5</td>
+                  <td>Stylistic backup (small sample)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Use the tabs above to isolate the 2025/26 Frank window vs. the 2026/27 De Zerbi window. Adjusted 26/27 scores reflect small-sample Empirical Bayes shrinkage over GW 1–10.</p>
+        </div>
+      </section>
+
+      <!-- SECTION 6: SQUAD ROADMAP & JANUARY 2027 -->
+      <section id="roadmap-winter" class="article-section">
+        <p class="section-num">Section 06</p>
+        <h2>Squad Roadmap &amp; January 2027 Realistic Transfer Targets</h2>
+
+        <h3>Clear Squad Decisions Under De Zerbi</h3>
+        <ul class="prose-list">
+          <li><strong>Untouchable Core:</strong> Destiny Udogie (<span class="num">94.6%</span> fit), Cristian Romero (<span class="num">87.3%</span>), Djed Spence (<span class="num">87.0%</span>), Pedro Porro (<span class="num">85.8%</span>), Micky van de Ven (<span class="num">74.8%</span>), and Rodrigo Bentancur (<span class="num">70.8%</span>), alongside 2026/27 pillars van Hecke, Savinho, Kudus, and Marmoush.</li>
+          <li><strong>Reposition, Don't Discard:</strong> Dejan Kulusevski (<span class="num">86.6%</span> fit) and James Maddison (<span class="num">60.5%</span> fit, leading Spurs in 26/27 adjusted BPS) belong in central creative pockets rather than isolated touchline 1v1 roles.</li>
+          <li><strong>Protect Young Context Outliers:</strong> Mathys Tel, Lucas Bergvall, and Archie Gray all looked artificially weak in 2024/25 due to age, short loan spells, or playing emergency centre-back. Develop, don't sell.</li>
+          <li><strong>Clear Transfer Exits:</strong> Yves Bissouma (<span class="num">31.8%</span> fit), Kevin Danso (<span class="num">43.0%</span>), Radu Drăgușin (<span class="num">45.4%</span>), Pape Matar Sarr (<span class="num">45.8%</span>), and Brennan Johnson (<span class="num">45.0%</span> fit—transition finisher who struggles against packed defences).</li>
+        </ul>
+
+        <h3>January 2027 Realistic Shortlist (Validated Out-of-Sample)</h3>
+        <p>An unconstrained scouting model inevitably surfaces untouchable superstars (Lamine Yamal, Luis Díaz, Achraf Hakimi). To build an actionable <strong>January 2027</strong> shortlist, we excluded seven untouchable selling clubs (Real Madrid, Barcelona, Paris S-G, Bayern Munich, Manchester City, Liverpool, and Arsenal—both in 24/25 and after any 25/26–26/27 transfer), excluded players already at Spurs, capped age at <span class="num">≤ 27</span>, enforced Top-25% quality with zero De Zerbi dealbreakers, and required confirmed out-of-sample performance in Europe's Big Five leagues in 2025/26–2026/27.</p>
+
+        <div class="wide-bleed">
+          <div class="table-header-row">
+            <p class="table-title">Table 06 · January 2027 Realistic Transfer Targets (Top 3 per Priority Position)</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Priority Need</th>
+                  <th>#1 Target</th>
+                  <th>#2 Target</th>
+                  <th>#3 Target</th>
+                  <th>25/26–26/27 Out-of-Sample Proof</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-highlight">
+                  <td><strong>Priority 1 · Press-Resistant CM</strong></td>
+                  <td><strong>Mattéo Guendouzi</strong> (Lazio, 25)</td>
+                  <td><strong>Adrian Bernabe</strong> (Parma, 23)</td>
+                  <td><strong>Nicolò Barella</strong> (Inter, 27)</td>
+                  <td>Bernabe: 94th pct fouls won, 87th pct SoT%; Barella: <span class="num">0.40</span> G+A/90 in 26/27.</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Priority 1 · 1v1 Winger / AM</strong></td>
+                  <td><strong>Rafael Leão</strong> (Milan, 25)</td>
+                  <td><strong>Amad Diallo</strong> (Man Utd, 22)</td>
+                  <td><strong>Fer López</strong> (Celta Vigo, 20)</td>
+                  <td>Leão: <span class="num">0.58</span> G+A/90, 86th pct fouls won; Amad: 80th pct def. intensity.</td>
+                </tr>
+                <tr>
+                  <td><strong>Priority 2 · Progressive FB</strong></td>
+                  <td><strong>Yan Couto</strong> (Como, 22)</td>
+                  <td><strong>M. Mittelstädt</strong> (Stuttgart, 27)</td>
+                  <td><strong>Juan Miranda</strong> (Bologna, 24)</td>
+                  <td>Mittelstädt: 98th pct def. intensity (<span class="num">4.42/90</span>); Miranda: <span class="num">0.65</span> G+A/90.</td>
+                </tr>
+                <tr>
+                  <td><strong>Priority 2 · Link-Up Striker</strong></td>
+                  <td><strong>Mika Biereth</strong> (Monaco, 21)</td>
+                  <td><strong>Ermedin Demirović</strong> (Stuttgart, 26)</td>
+                  <td><strong>Marcus Thuram</strong> (Inter, 26)</td>
+                  <td>Thuram: <span class="num">1.12</span> G+A/90 in 26/27; Demirović: <span class="num">0.71</span> G+A/90 in 26/27.</td>
+                </tr>
+                <tr>
+                  <td><strong>Depth · Ball-Playing CB</strong></td>
+                  <td><strong>Lilian Brassier</strong> (Frankfurt, 24)</td>
+                  <td><strong>Arthur Theate</strong> (Bologna, 24)</td>
+                  <td><strong>Facundo Medina</strong> (Leverkusen, 25)</td>
+                  <td>Brassier: 73rd pct def. intensity (<span class="num">2.75/90</span>), 75th pct fouls won in 26/27.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 08 — OUT-OF-SAMPLE SCOUTING VALIDATION (25/26–26/27)</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/knn_validation_2527_radar.png" alt="Out-of-sample European validation of 24/25 scouting targets in 25/26 and 26/27" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Over 3 in 4 active targets sustained their profile.</strong> Tracking all 60 2024/25 scouting picks across 2025/26–2026/27 shows 76.9% validation among active De Zerbi targets and 78.3% among active Frank targets—proving the model identifies repeatable traits rather than one-season spikes.</figcaption>
+        </figure>
+
+        <figure class="data-plate wide-bleed">
+          <div class="plate-meta">
+            <span class="plate-id">FIG. 09 — TACTICAL DNA RADAR PROFILES</span>
+            <span class="plate-zoom-hint">Click to expand</span>
+          </div>
+          <div class="plate-frame">
+            <img src="figures/tactical_radar_profiles.png" alt="Tactical DNA radar profiles comparing Spurs defenders, wingers, and top scouting targets" loading="lazy" />
+          </div>
+          <figcaption class="plate-caption"><strong>Positional fingerprints across Europe's Big Five leagues (2024/25 percentiles).</strong> Left: high-line ball-carrier (van de Ven) vs. box defender (Pinnock). Center: possession-neutral efficiency per 100 touches among Spurs' wide attackers. Right: #1 De Zerbi CB target (Lilian Brassier) vs. #1 Frank CB target (Leo Skiri Østigård).</figcaption>
+        </figure>
+      </section>
+
+      <!-- METHODOLOGY -->
+      <section id="methodology" class="article-section">
+        <p class="section-num">Methodology &amp; Transparency</p>
+        <h2>Data Scope, Guardrails, and Honest Limits</h2>
+        <p><strong>Dual Data Scope:</strong> Full tactical profiling (passing, carries, tackles by zone, aerials, take-ons, shot-creating actions) uses the complete <strong>2024/25 Big Five European Leagues</strong> dataset (1,701 eligible players, ≥ 600 minutes). Because FBref discontinued Opta-powered advanced tables from 2025/26 onward, longitudinal tracking for <strong>2025/26 and 2026/27</strong> uses match-by-match Premier League data (xG, xA, BPS, minutes, defensive actions) plus basic Big-5 European intensity and shooting stats—never fabricating missing metrics.</p>
+        <p><strong>Zero Confirmation Bias:</strong> Wherever predictive models were noisy—such as player-level Ridge regressions trained on Brentford's small cross-player sample (<span class="num">n = 69</span>, out-of-fold <span class="num">R² &lt; 0</span>) or non-significant individual BPS deltas (<span class="num">n = 18, p = 0.32</span>)—or where real players defied their pre-transfer alerts (van de Ven in 25/26; Mateus Fernandes and Conor Gallagher in 26/27), those tensions are reported plainly alongside the team-level evidence.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Tottenham Hotspur Tactical Fit &amp; Squad Audit (2024–2026) · Juan Pablo Iriarte García</span>
+      <span>Built with DuckDB, Polars, scikit-learn, SHAP &amp; Vanilla HTML/CSS/JS</span>
+    </div>
+  </footer>
+
+  <!-- Native Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Expanded chart view">
+    <div class="lightbox-bar">
+      <span id="lightbox-label">DATA PLATE</span>
+      <button id="lightbox-close" class="lightbox-close" type="button">Close [Esc]</button>
+    </div>
+    <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

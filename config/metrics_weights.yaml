@@ -1,0 +1,154 @@
+# config/metrics_weights.yaml
+# Fuente de verdad para DuckDB (gold_metrics.sql) y ML (fit_audit.py / recommender.py)
+# NOTA (2026-12-20): Understat en mantenimiento -> xGBuildup/xGChain sustituidos por proxies nativos FBref:
+#   xg_buildup_per_90 -> passes_into_final_third_per_90  (Passing '1/3')
+#   xg_chain_per_90   -> sca_per_90                      (GCA 'SCA')
+
+global_thresholds:
+  min_minutes_season: 600          # Umbral para season_totals (5 grandes ligas)
+  min_minutes_match_log: 30        # Umbral por partido para match_logs (Spurs / Brentford)
+  quality_floor_percentile: 0.75   # Top 25% en Talent Score para pasar al k-NN
+  fit_quadrant_cutoff: 0.50        # Corte en Similitud de Coseno / Percentil para cuadrantes
+
+# 1. CALIDAD INTRÍNSECA (Eje Y - Talent Score)
+# Prioriza eficiencia por cada 100 toques para no castigar a jugadores de menor volumen (ej. Mathys Tel)
+talent_score_metrics:
+  CB:
+    pass_cmp_pct: 0.25
+    progressive_passes_per_100_touches: 0.20
+    tackles_won_pct: 0.20
+    aerial_duels_won_pct: 0.20
+    passes_into_final_third_per_90: 0.15
+  FB:
+    progressive_carries_per_100_touches: 0.25
+    progressive_passes_per_100_touches: 0.25
+    sca_per_100_touches: 0.20
+    tackles_won_pct: 0.15
+    passes_into_final_third_per_90: 0.15
+  CM:
+    # Captura calidad asociativa y retención bajo presión (ej. perfil Bergvall)
+    progressive_carries_per_100_touches: 0.25
+    progressive_passes_per_100_touches: 0.25
+    passes_into_final_third_per_90: 0.20
+    take_on_success_pct: 0.15
+    miscontrols_dispossessed_per_100_touches: -0.15
+  W_AM:
+    # Captura impacto crudo y explosividad por toque (ej. Tel vs volumen de Son)
+    npxg_per_100_touches: 0.25
+    sca_per_100_touches: 0.25
+    progressive_carries_per_100_touches: 0.20
+    take_on_success_pct: 0.15
+    sca_per_90: 0.15
+  ST:
+    npxg_per_shot: 0.25
+    npxg_per_100_touches: 0.25
+    sca_per_100_touches: 0.20
+    aerial_duels_won_pct: 0.15
+    progressive_passes_received_per_90: 0.15
+
+# 2. PERFILES TÁCTICOS (Eje X - Tactical Fit Score y pesos para Weighted k-NN)
+# Pesos positivos = rasgos buscados | Pesos negativos = rasgos penalizados por el sistema
+tactical_profiles:
+  thomas_frank:
+    CB:
+      aerial_duels_won_pct: 0.30
+      clearances_per_90: 0.20
+      long_pass_att_per_90: 0.20
+      def_3rd_tackles_per_90: 0.20
+      short_pass_pct: -0.10
+    FB:
+      crosses_into_pa_per_90: 0.30
+      def_3rd_tackles_per_90: 0.25
+      aerial_duels_won_pct: 0.20
+      long_pass_att_per_90: 0.15
+      mid_3rd_touches_pct: -0.10
+    CM:
+      def_3rd_tackles_per_90: 0.25
+      aerial_duels_won_pct: 0.25
+      long_pass_att_per_90: 0.20
+      sca_dead_ball_per_90: 0.15
+      progressive_carries_per_100_touches: -0.15  # Penaliza conducción pausada central
+    W_AM:
+      crosses_into_pa_per_90: 0.25
+      defensive_actions_per_90: 0.25
+      progressive_passes_received_per_90: 0.20
+      sca_dead_ball_per_90: 0.15
+      short_pass_att_per_100_touches: -0.15
+    ST:
+      aerial_duels_won_pct: 0.30
+      defensive_actions_per_90: 0.20
+      npxg_per_90: 0.25
+      touches_att_pen_per_90: 0.25
+
+  roberto_de_zerbi:
+    CB:
+      short_pass_cmp_pct: 0.30
+      passes_into_final_third_per_90: 0.25
+      progressive_passes_per_90: 0.25
+      progressive_carries_per_90: 0.20
+      long_pass_pct_of_total: -0.25               # Penaliza pelotazo en salida
+    FB:
+      short_pass_cmp_pct: 0.25
+      passes_into_final_third_per_90: 0.25
+      progressive_passes_per_100_touches: 0.25
+      att_3rd_tackles_per_90: 0.15
+      long_pass_pct_of_total: -0.10
+    CM:
+      # Arquetipo "barcelonesque" (atraer marca + pase corto limpio)
+      short_pass_cmp_pct: 0.25
+      progressive_carries_per_100_touches: 0.25
+      passes_into_final_third_per_90: 0.25
+      progressive_passes_per_100_touches: 0.25
+      miscontrols_dispossessed_per_100_touches: -0.20
+    W_AM:
+      progressive_carries_per_100_touches: 0.25
+      take_on_success_pct: 0.25
+      sca_live_pass_per_90: 0.25
+      touches_att_pen_per_90: 0.15
+      crosses_per_100_touches: -0.10              # Prefiere fijación y pase raso/asociación
+    ST:
+      passes_into_final_third_per_90: 0.25
+      short_pass_cmp_pct: 0.20
+      npxg_per_100_touches: 0.30
+      sca_live_pass_per_90: 0.25
+
+# 3. REGLAS DE VETO (DEALBREAKERS - Hard Constraints en SQL)
+# Si un jugador cae por debajo del percentil mínimo (o supera el máximo), activa bandera roja
+dealbreakers:
+  thomas_frank:
+    CB:
+      - metric: aerial_duels_won_pct
+        operator: "<"
+        percentile_threshold: 0.35
+        reason: "Vulnerable en juego aéreo para bloque medio-bajo"
+    CM:
+      - metric: def_3rd_tackles_per_90
+        operator: "<"
+        percentile_threshold: 0.30
+        reason: "Baja densidad defensiva en campo propio"
+    ST:
+      - metric: aerial_duels_won_pct
+        operator: "<"
+        percentile_threshold: 0.30
+        reason: "Incapaz de sostener juego directo y segundas jugadas"
+
+  roberto_de_zerbi:
+    CB:
+      - metric: short_pass_cmp_pct
+        operator: "<"
+        percentile_threshold: 0.40
+        reason: "Rompe la salida corta bajo presión (bait the press)"
+    CM:
+      - metric: passes_into_final_third_per_90
+        operator: "<"
+        percentile_threshold: 0.35
+        reason: "Nula participación en la gestación posicional"
+      - metric: miscontrols_dispossessed_per_100_touches
+        operator: ">"
+        percentile_threshold: 0.75
+        reason: "Alta tasa de pérdidas en zona de creación"
+    W_AM:
+      - metric: take_on_success_pct
+        operator: "<"
+        percentile_threshold: 0.30
+        reason: "Sin capacidad para fijar y superar rivales en 1v1"
