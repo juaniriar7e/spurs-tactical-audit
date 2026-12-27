@@ -94,14 +94,22 @@ def _plot_load_vs_efficiency_editorial(spurs_df: pd.DataFrame, out_paths: list[P
     highlights = {"Luca Williams-Barnett", "James Maddison"}
     to_label = highlights | set(df.nlargest(5, "bps_per_90")["player_name"]) | set(df.nlargest(4, "minutes")["player_name"])
 
+    custom_offsets = {
+        "Micky van de Ven": (8, 12),
+        "Sandro Tonali": (8, -14),
+        "Luca Williams-Barnett": (8, 7),
+        "James Maddison": (8, -4),
+    }
+
     for _, row in df.iterrows():
         name = str(row["player_name"])
         if name in to_label:
             is_key = name in highlights
+            dx, dy = custom_offsets.get(name, (7, 5))
             ax.annotate(
                 name,
                 (row["minutes"], row["bps_per_90"]),
-                xytext=(7, 5),
+                xytext=(dx, dy),
                 textcoords="offset points",
                 fontsize=8.3 if is_key else 7.4,
                 fontweight="bold" if is_key else "normal",
@@ -143,51 +151,95 @@ def _plot_load_vs_efficiency_editorial(spurs_df: pd.DataFrame, out_paths: list[P
     plt.close(fig)
 
 
-def _plot_europe_scorers_editorial(scorers_df: pd.DataFrame, out_paths: list[Path]) -> None:
-    df = scorers_df.copy()
-    df["played_matches"] = pd.to_numeric(df["played_matches"], errors="coerce")
-    df["goals"] = pd.to_numeric(df["goals"], errors="coerce")
-    df = df[(df["played_matches"] >= 5) & (df["goals"] > 0)].copy()
-    df["goals_per_match"] = df["goals"] / df["played_matches"]
+def _plot_europe_scorers_editorial(targets_df: pd.DataFrame, spurs_df: pd.DataFrame, out_paths: list[Path]) -> None:
+    """Plot Winter 2027 Recruitment Matrix: De Zerbi Tactical Fit vs. Live 2025/26-26/27 G+A/90."""
+    df = targets_df.copy()
+    df["fit_pct"] = pd.to_numeric(df["tactical_fit_percentile"], errors="coerce") * 100.0
+    df["ga90"] = pd.to_numeric(df["ga_per_90_latest"], errors="coerce").fillna(0.0)
+    df = df.dropna(subset=["fit_pct"]).copy()
 
-    top_df = df.sort_values("goals_per_match", ascending=False).head(14).copy()
-    samu_rows = df[df["player_name"].str.contains("Aghehowa", case=False, na=False)]
-    if not samu_rows.empty and not top_df["player_name"].str.contains("Aghehowa", case=False, na=False).any():
-        top_df = pd.concat([top_df, samu_rows.head(1)], ignore_index=True)
+    def _bucket(pos: str) -> str:
+        if pos == "ST":
+            return "ST (Clinical #9)"
+        if pos in {"FB", "CB"}:
+            return "FB/CB (Defensive Depth)"
+        return "CM/W_AM (Secondary)"
 
-    top_df = top_df.sort_values("goals_per_match", ascending=True).reset_index(drop=True)
-    labels = [
-        f"{r['player_name']} ({r['team_name']} · {r['competition_code']})"
-        for _, r in top_df.iterrows()
-    ]
-    colors = [
-        AMBER if "aghehowa" in str(r["player_name"]).lower() else NAVY
-        for _, r in top_df.iterrows()
-    ]
+    df["bucket"] = df["pos_group"].map(_bucket)
+    palette = {
+        "ST (Clinical #9)": CRIMSON,
+        "FB/CB (Defensive Depth)": NAVY,
+        "CM/W_AM (Secondary)": "#64748B",
+    }
 
-    fig, ax = plt.subplots(figsize=(10.8, 6.8), dpi=180)
+    # Spurs 26/27 current strikers benchmark
+    strikers = spurs_df[
+        spurs_df["player_name"].str.contains("Solanke|Marmoush", case=False, na=False)
+    ].copy()
+    strikers["ga90"] = np.where(
+        strikers["minutes"] > 0,
+        (strikers["goals"] + strikers["assists"]) * 90.0 / strikers["minutes"],
+        0.0,
+    )
+    spurs_st_avg = float(strikers["ga90"].mean()) if not strikers.empty else 0.24
+
+    fig, ax = plt.subplots(figsize=(10.6, 6.6), dpi=180)
     fig.patch.set_facecolor(BG)
     ax.set_facecolor(PANEL)
 
-    bars = ax.barh(labels, top_df["goals_per_match"], color=colors, edgecolor=BG, height=0.68, alpha=0.92)
-    for bar, (_, r) in zip(bars, top_df.iterrows()):
-        g = int(r["goals"])
-        m = int(r["played_matches"])
-        ax.text(
-            bar.get_width() + 0.018,
-            bar.get_y() + bar.get_height() / 2,
-            f"{r['goals_per_match']:.2f} ({g}/{m})",
-            va="center",
-            color=INK,
-            fontsize=8,
+    for bucket, color in palette.items():
+        sub = df[df["bucket"] == bucket]
+        if sub.empty:
+            continue
+        ax.scatter(
+            sub["fit_pct"],
+            sub["ga90"],
+            s=115 if bucket == "ST (Clinical #9)" else 78,
+            c=color,
+            alpha=0.88,
+            edgecolors="#FFFFFF",
+            linewidths=0.9,
+            label=bucket,
+            zorder=3,
         )
 
-    ax.set_xlim(0, float(top_df["goals_per_match"].max()) + 0.24)
-    ax.set_xlabel("Goals per Match (min 5 appearances)", color=INK, fontsize=9.5)
+    # Benchmark horizontal line for Spurs' current strikers
+    ax.axhline(spurs_st_avg, color=AMBER, linestyle="--", linewidth=1.3, zorder=2, label=f"Spurs ST 26/27 Avg ({spurs_st_avg:.2f} G+A/90)")
+
+    # Plot Solanke & Marmoush reference markers on the left edge
+    for _, srow in strikers.iterrows():
+        short_name = "Solanke" if "Solanke" in str(srow["player_name"]) else "Marmoush"
+        ax.scatter([df["fit_pct"].min() - 1.5], [srow["ga90"]], s=105, c=AMBER, marker="D", edgecolors=INK, linewidths=0.7, zorder=4)
+        ax.annotate(
+            f"Spurs: {short_name} ({srow['ga90']:.2f})",
+            (df["fit_pct"].min() - 1.5, srow["ga90"]),
+            xytext=(8, 4),
+            textcoords="offset points",
+            fontsize=7.6,
+            fontweight="bold",
+            color=AMBER,
+            zorder=5,
+        )
+
+    # Annotate key realistic targets
+    for _, r in df.iterrows():
+        if r["pos_group"] == "ST" or r["ga90"] >= 0.45 or r["fit_pct"] >= 96.5:
+            ax.annotate(
+                f"{r['player_name']} ({r['pos_group']})",
+                (r["fit_pct"], r["ga90"]),
+                xytext=(6, 4),
+                textcoords="offset points",
+                fontsize=7.3,
+                color=INK,
+                zorder=4,
+            )
+
+    ax.set_xlabel("De Zerbi Tactical Fit Percentile (%)", color=INK, fontsize=9.5)
+    ax.set_ylabel("2025/26–2026/27 G+A per 90", color=INK, fontsize=9.5)
     ax.set_title(
-        "European Live Scorers Shortlist — 9 Leagues",
+        "Winter 2027 Recruitment Matrix: De Zerbi Tactical Fit vs. Live 2026/27 Output",
         color=NAVY,
-        fontsize=13,
+        fontsize=12.4,
         fontweight="bold",
         loc="left",
         pad=18,
@@ -195,17 +247,18 @@ def _plot_europe_scorers_editorial(scorers_df: pd.DataFrame, out_paths: list[Pat
     ax.text(
         0,
         1.02,
-        "PL · PD · BL1 · SA · FL1 · CL · DED · PPL · ELC  |  Samu Aghehowa (FC Porto) highlighted in amber",
+        "Realistic targets (gold_winter_2027_realistic_targets) vs. Spurs 26/27 striker baseline",
         transform=ax.transAxes,
         color=MUTED,
         fontsize=8.3,
     )
-    ax.tick_params(colors=INK, labelsize=8.4)
+    ax.legend(frameon=True, facecolor=BG, edgecolor=RULE, fontsize=8, loc="upper left")
+    ax.tick_params(colors=MUTED, labelsize=8.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(RULE)
     ax.spines["bottom"].set_color(RULE)
-    ax.grid(axis="x", color=RULE, linewidth=0.6, alpha=0.75)
+    ax.grid(color=RULE, linewidth=0.6, alpha=0.75, zorder=1)
 
     fig.tight_layout()
     for p in out_paths:
@@ -251,31 +304,6 @@ def build_section_7_html(spurs_df: pd.DataFrame, scorers_df: pd.DataFrame) -> st
         )
 
     lwb = spurs_df[spurs_df["player_name"].str.contains("Williams-Barnett", case=False, na=False)].iloc[0]
-
-    # Top scorer per league across all 9 live leagues
-    top_by_league = (
-        scorers_df.sort_values(["competition_code", "goals"], ascending=[True, False])
-        .groupby("competition_code", as_index=False)
-        .head(1)
-        .reset_index(drop=True)
-    )
-    euro_rows_html = []
-    for _, r in top_by_league.iterrows():
-        pj = int(r["played_matches"])
-        g = int(r["goals"] or 0)
-        a = int(r["assists"]) if pd.notna(r["assists"]) else 0
-        g_pj = g / pj if pj else 0.0
-        euro_rows_html.append(
-            f"<tr>"
-            f"<td><strong>{r['competition_code']}</strong></td>"
-            f"<td>{r['player_name']}</td>"
-            f"<td>{r['team_name']}</td>"
-            f"<td class=\"num\">{pj}</td>"
-            f"<td class=\"num\">{g}</td>"
-            f"<td class=\"num\">{a}</td>"
-            f"<td class=\"num\"><strong>{g_pj:.2f}</strong></td>"
-            f"</tr>"
-        )
 
     return f"""{SECTION7_START}
       <!-- SECTION 7: GW 10 -> GW 17 LIVE UPDATE -->
@@ -361,13 +389,13 @@ def build_section_7_html(spurs_df: pd.DataFrame, scorers_df: pd.DataFrame) -> st
 
         <figure class="data-plate wide-bleed">
           <div class="plate-meta">
-            <span class="plate-id">FIG. 11 — EUROPEAN LIVE SCORERS SHORTLIST (9 LEAGUES)</span>
+            <span class="plate-id">FIG. 11 — WINTER 2027 RECRUITMENT MATRIX (FIT VS. LIVE OUTPUT)</span>
             <span class="plate-zoom-hint">Click to expand</span>
           </div>
           <div class="plate-frame">
-            <img src="figures/europe_2627_scorers_shortlist.png" alt="Goals per match across 9 live European competitions highlighting Samu Aghehowa" loading="lazy" />
+            <img src="figures/europe_2627_scorers_shortlist.png" alt="Winter 2027 Recruitment Matrix comparing De Zerbi tactical fit percentile against 2025/26-26/27 G+A per 90 and Spurs striker baseline" loading="lazy" />
           </div>
-          <figcaption class="plate-caption"><strong>Live goals per match across 9 European competitions (min 5 appearances).</strong> Covers PL, PD, BL1, SA, FL1, CL, DED, PPL, and ELC, with <strong>Samu Aghehowa (FC Porto)</strong> highlighted in amber.</figcaption>
+          <figcaption class="plate-caption"><strong>De Zerbi tactical fit percentile vs. latest G+A/90 (realistic targets only).</strong> The dashed amber benchmark marks the combined 2026/27 output of Spurs' current strikers (<strong>Solanke</strong> &amp; <strong>Marmoush</strong>)—highlighting which realistic targets deliver <em>both</em> elite system fit and superior end-product.</figcaption>
         </figure>
 
         <h3>7.3 Verified 2027/28 Pathway: Loan Watch, Academy &amp; Departures Ledger</h3>
@@ -434,10 +462,9 @@ def main() -> None:
         ).df()
         scorers_df = con.execute(
             """
-            SELECT competition_code, player_name, team_name, played_matches, goals, assists
-            FROM live_europe_scorers
-            WHERE played_matches IS NOT NULL AND played_matches > 0
-            ORDER BY competition_code, goals DESC NULLS LAST
+            SELECT pos_group, player_name, current_club_2627, tactical_fit_percentile, ga_per_90_latest
+            FROM gold_winter_2027_realistic_targets
+            ORDER BY pos_group, rank
             """
         ).df()
     finally:
@@ -452,6 +479,7 @@ def main() -> None:
     )
     _plot_europe_scorers_editorial(
         scorers_df,
+        spurs_df,
         [
             DOCS_FIG_DIR / "europe_2627_scorers_shortlist.png",
             REPORTS_FIG_DIR / "europe_2627_scorers_shortlist.png",
