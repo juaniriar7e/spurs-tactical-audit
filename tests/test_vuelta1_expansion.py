@@ -11,6 +11,19 @@ import torch
 from fastapi.testclient import TestClient
 
 from src.api.app import app
+from src.ingestion.apifootball_client import (
+    TOP_10_LEAGUES,
+    APIFootballPlayerStats,
+    fetch_apifootball_players,
+)
+from src.ingestion.clubelo_api import (
+    ClubEloRecord,
+    LeagueStrengthRecord,
+    compute_league_strength,
+    fetch_clubelo_snapshot,
+    parse_clubelo_csv,
+    save_clubelo_to_duckdb,
+)
 from src.ingestion.fpl_live_api import FPLLivePlayer, fetch_fpl_live_players
 from src.ingestion.open_football_api import (
     EUROPEAN_COMPETITIONS,
@@ -20,6 +33,10 @@ from src.ingestion.open_football_api import (
     fetch_football_data_standings,
     fetch_statsbomb_competitions,
     save_open_competitions_to_duckdb,
+)
+from src.ingestion.sportmonks_client import (
+    SportmonksPlayerRecord,
+    fetch_sportmonks_players,
 )
 from src.modeling.predictive_mlp import TacticalMLP
 
@@ -255,4 +272,144 @@ def test_fetch_football_data_scorers_mocked() -> None:
 def test_fastapi_live_europe_scorers_endpoint() -> None:
     client = TestClient(app)
     r = client.get("/live/europe/scorers?competition=PPL")
+    assert r.status_code in (200, 404)
+
+
+def test_clubelo_api_mocked(tmp_path: Path) -> None:
+    sample_csv = "\n".join(
+        [
+            "Rank,Club,Country,Level,Elo,From,To",
+            "1,Liverpool,ENG,1,2000.0,2026-12-01,2026-12-27",
+            "2,Tottenham,ENG,1,1800.0,2026-12-01,2026-12-27",
+            "10,Real Madrid,ESP,1,1950.0,2026-12-01,2026-12-27",
+            "15,Leeds,ENG,2,1650.0,2026-12-01,2026-12-27",
+        ]
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text=sample_csv)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        clubs = fetch_clubelo_snapshot(snapshot_date="2026-12-27", client=client)
+
+    assert len(clubs) == 4
+    assert isinstance(clubs[0], ClubEloRecord)
+
+    strengths = compute_league_strength(clubs)
+    assert len(strengths) == 3
+    assert isinstance(strengths[0], LeagueStrengthRecord)
+    by_code = {s.league_code: s for s in strengths}
+    assert by_code["ENG-1"].strength_multiplier == 1.0
+    assert by_code["ESP-1"].avg_elo == 1950.0
+    assert by_code["ENG-2"].strength_multiplier < 1.0
+
+    db_path = tmp_path / "clubelo.duckdb"
+    n_clubs, n_leagues = save_clubelo_to_duckdb(clubs, strengths, db_path=db_path)
+    assert n_clubs == 4
+    assert n_leagues == 3
+
+    con = duckdb.connect(str(db_path), read_only=True)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM live_clubelo_clubs").fetchone()[0] == 4
+        assert con.execute("SELECT COUNT(*) FROM live_league_strength").fetchone()[0] == 3
+    finally:
+        con.close()
+
+
+def test_apifootball_client_no_key_and_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("API_FOOTBALL_KEY", raising=False)
+    assert 39 in TOP_10_LEAGUES and 40 in TOP_10_LEAGUES
+    assert fetch_apifootball_players(39, api_key=None) == []
+
+    payload = {
+        "response": [
+            {
+                "player": {"id": 42, "name": "Micky van de Ven", "age": 25, "nationality": "Netherlands"},
+                "statistics": [
+                    {
+                        "team": {"name": "Tottenham"},
+                        "games": {"appearences": 15, "minutes": 1350, "position": "Defender"},
+                        "goals": {"total": 1, "assists": 0},
+                        "shots": {"total": 6, "on": 2},
+                        "passes": {"total": 900, "key": 3, "accuracy": 92},
+                        "tackles": {"total": 22, "interceptions": 18},
+                        "duels": {"total": 90, "won": 65},
+                        "dribbles": {"attempts": 10, "success": 8},
+                    }
+                ],
+            }
+        ]
+    }
+    call_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal call_count
+        call_count += 1
+        assert request.headers.get("x-apisports-key") == "test-key"
+        return httpx.Response(200, json=payload)
+
+    db_path = tmp_path / "apifootball.duckdb"
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        first = fetch_apifootball_players(
+            39, season=2026, page=1, api_key="test-key", client=client, db_path=db_path
+        )
+        second = fetch_apifootball_players(
+            39, season=2026, page=1, api_key="test-key", client=client, db_path=db_path
+        )
+
+    assert call_count == 1
+    assert len(first) == 1 and len(second) == 1
+    assert isinstance(first[0], APIFootballPlayerStats)
+    assert first[0].player_name == "Micky van de Ven"
+    assert first[0].interceptions == 18
+
+
+def test_sportmonks_client_no_token_and_mocked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("SPORTMONKS_API_TOKEN", raising=False)
+    assert fetch_sportmonks_players(api_token=None) == []
+
+    payload = {
+        "data": [
+            {
+                "id": 777,
+                "display_name": "Lucas Bergvall",
+                "common_name": "L. Bergvall",
+                "firstname": "Lucas",
+                "lastname": "Bergvall",
+                "nationality_id": 123,
+                "position_id": 26,
+                "date_of_birth": "2006-02-02",
+                "height": 187,
+                "weight": 76,
+            }
+        ]
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("Authorization") == "sm-token"
+        assert request.url.params.get("api_token") == "sm-token"
+        return httpx.Response(200, json=payload)
+
+    db_path = tmp_path / "sportmonks.duckdb"
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        rows = fetch_sportmonks_players(api_token="sm-token", client=client, db_path=db_path)
+
+    assert len(rows) == 1
+    assert isinstance(rows[0], SportmonksPlayerRecord)
+    assert rows[0].player_name == "Lucas Bergvall"
+
+    con = duckdb.connect(str(db_path), read_only=True)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM live_sportmonks_players").fetchone()[0] == 1
+    finally:
+        con.close()
+
+
+def test_fastapi_live_league_strength_endpoint() -> None:
+    client = TestClient(app)
+    r = client.get("/live/league-strength")
     assert r.status_code in (200, 404)

@@ -9,7 +9,9 @@ from typing import Any
 import duckdb
 from fastapi import FastAPI, HTTPException
 
+from src.ingestion.clubelo_api import refresh_clubelo
 from src.ingestion.fpl_live_api import fetch_fpl_live_players, save_fpl_live_to_duckdb
+from src.ingestion.refresh_all_official_apis import refresh_all_official_apis
 from src.ingestion.open_football_api import (
     fetch_statsbomb_competitions,
     save_open_competitions_to_duckdb,
@@ -241,3 +243,43 @@ def live_europe_scorers(
         return {"count": len(df), "scorers": _df_to_records(df)}
     finally:
         con.close()
+
+
+@app.post("/refresh/clubelo")
+def refresh_clubelo_endpoint() -> dict[str, Any]:
+    clubs, strengths = refresh_clubelo(db_path=DEFAULT_DB_PATH)
+    snapshot_date = clubs[0].snapshot_date if clubs else None
+    return {
+        "status": "ok",
+        "snapshot_date": snapshot_date,
+        "clubs_count": len(clubs),
+        "leagues_count": len(strengths),
+        "league_strength": [s.model_dump() for s in strengths],
+    }
+
+
+@app.get("/live/league-strength")
+def live_league_strength() -> dict[str, Any]:
+    con = _connect_readonly()
+    try:
+        tables = {t[0] for t in con.execute("SHOW TABLES").fetchall()}
+        if "live_league_strength" not in tables:
+            raise HTTPException(
+                status_code=404,
+                detail="live_league_strength not found. Run POST /refresh/clubelo first.",
+            )
+        df = con.execute(
+            """
+            SELECT *
+            FROM live_league_strength
+            ORDER BY strength_multiplier DESC NULLS LAST
+            """
+        ).df()
+        return {"count": len(df), "leagues": _df_to_records(df)}
+    finally:
+        con.close()
+
+
+@app.post("/refresh/all")
+def refresh_all_endpoint() -> dict[str, Any]:
+    return refresh_all_official_apis(db_path=DEFAULT_DB_PATH)
