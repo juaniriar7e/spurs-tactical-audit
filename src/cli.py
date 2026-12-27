@@ -20,6 +20,7 @@ from src.ingestion.understat_scraper import UnderstatScraper
 from src.modeling.clustering import run_tactical_clustering
 from src.modeling.fit_audit import run_squad_audit
 from src.modeling.predictive_lgbm import run_frank_lgbm_autopsy
+from src.modeling.predictive_mlp import run_lgbm_vs_mlp_comparison
 from src.modeling.recommender import run_scouting_recommender
 from src.modeling.shrinkage import compute_empirical_bayes_shrinkage
 from src.pipeline.orchestrator import build_medallion_pipeline
@@ -295,17 +296,46 @@ def train_and_audit() -> None:
         f"(vetoes={sp25['de_zerbi_vetoed']})."
     )
 
-    console.print("[bold cyan]4/5 Training Brentford LightGBM (GroupKFold by player_id) + SHAP Autopsy...[/bold cyan]")
-    lgbm_res = run_frank_lgbm_autopsy(cfg)
+    console.print("[bold cyan]4/5 Training PRIMARY PyTorch TacticalMLP (vs LightGBM baseline, GroupKFold by player_id)...[/bold cyan]")
+    cmp_res = run_lgbm_vs_mlp_comparison(cfg)
     console.print(
-        f"   -> Brentford OOF R²={lgbm_res.cv_metrics['oof_r2']} | "
-        f"Spurs Ex-Ante vs Actual Spearman ρ={lgbm_res.spurs_validation['ex_ante_vs_actual_spearman']} "
-        f"(Pearson r={lgbm_res.spurs_validation['ex_ante_vs_actual_pearson']})."
+        f"   -> [bold green]PRIMARY TacticalMLP[/bold green] OOF R²={cmp_res.mlp_metrics['oof_r2']:.4f}, "
+        f"RMSE={cmp_res.mlp_metrics['oof_rmse']:.4f}, Spearman ρ={cmp_res.mlp_metrics['oof_spearman']:.4f} "
+        f"| Baseline LightGBM R²={cmp_res.lgbm_metrics['oof_r2']:.4f}."
     )
 
     console.print("[bold cyan]5/5 Running Big-5 Quality-Floor + Weighted k-NN Scouting Recommender...[/bold cyan]")
     recs_df = run_scouting_recommender(cfg)
     console.print(f"   -> Generated {len(recs_df)} scouting recommendations across 5 positions × 2 managers.")
+
+
+@app.command("train-mlp")
+def train_mlp() -> None:
+    """Train the PRIMARY PyTorch TacticalMLP model (and compare against LightGBM baseline)."""
+    cfg = load_config()
+    console.print("[bold cyan]Training PRIMARY PyTorch TacticalMLP vs LightGBM baseline (GroupKFold by player_id)...[/bold cyan]")
+    res = run_lgbm_vs_mlp_comparison(cfg)
+    tbl = Table(title=f"Predictive Model Comparison ({res.source_table} -> {res.target_column})")
+    tbl.add_column("Model")
+    tbl.add_column("Role")
+    tbl.add_column("OOF R²", justify="right")
+    tbl.add_column("OOF RMSE", justify="right")
+    tbl.add_column("Spearman ρ", justify="right")
+    tbl.add_row(
+        "PyTorch TacticalMLP",
+        "PRIMARY",
+        f"{res.mlp_metrics['oof_r2']:.4f}",
+        f"{res.mlp_metrics['oof_rmse']:.4f}",
+        f"{res.mlp_metrics['oof_spearman']:.4f}",
+    )
+    tbl.add_row(
+        "LightGBM",
+        "Baseline",
+        f"{res.lgbm_metrics['oof_r2']:.4f}",
+        f"{res.lgbm_metrics['oof_rmse']:.4f}",
+        f"{res.lgbm_metrics['oof_spearman']:.4f}",
+    )
+    console.print(tbl)
 
 
 @app.command()

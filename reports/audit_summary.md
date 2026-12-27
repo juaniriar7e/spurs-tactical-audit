@@ -191,3 +191,87 @@ Contribuciones SHAP individuales sobre las 12 métricas comunes entre Brentford 
 - `reports/figures/rolling_adaptation_and_shrinkage.png`
 - `reports/figures/tactical_radar_profiles.png`
 - `reports/figures/lgbm_shap_frank_autopsy.png`
+
+---
+
+## 8. Actualización en Vivo — Spurs 2026/27 (FPL API, 26 Dic 2026)
+
+Datos en vivo extraídos desde `live_fpl_2627_players` en `data/gold/tactical_audit.duckdb` (`team_name = 'Spurs'`, `minutes >= 200`, ordenados por `bps_per_90` descendente).
+
+> **Destacado de la actualización — Luca Williams-Barnett:** 5 titularidades (`starts`), 413 minutos, 1 gol y 1 asistencia (`0.41 xGI/90`, `24.41 BPS/90`), posicionándose como el **2.º mejor registro de BPS/90** entre los jugadores de Tottenham con al menos 200 minutos disputados.
+
+| Jugador | Pos | Starts | Min | G | A | xGI/90 | BPS/90 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| James Maddison | MID | 8 | 638 | 5 | 0 | 0.53 | 32.73 |
+| Luca Williams-Barnett | MID | 5 | 413 | 1 | 1 | 0.41 | 24.41 |
+| Sávio Moreira de Oliveira | MID | 4 | 355 | 0 | 0 | 0.39 | 22.06 |
+| Mohammed Kudus | MID | 11 | 1092 | 1 | 4 | 0.27 | 21.92 |
+| Andrew Robertson | DEF | 12 | 1012 | 0 | 4 | 0.24 | 21.17 |
+| Lucas Bergvall | MID | 2 | 250 | 1 | 0 | 0.18 | 20.52 |
+| Destiny Udogie | DEF | 5 | 451 | 0 | 0 | 0.17 | 20.35 |
+| Mateus Fernandes | MID | 10 | 874 | 0 | 1 | 0.16 | 19.77 |
+| Mathys Tel | MID | 7 | 581 | 1 | 0 | 0.22 | 19.67 |
+| Conor Gallagher | MID | 5 | 471 | 1 | 0 | 0.34 | 19.49 |
+| Jan Paul van Hecke | DEF | 16 | 1395 | 2 | 0 | 0.19 | 19.23 |
+| Marcos Senesi Barón | DEF | 3 | 358 | 0 | 0 | 0.05 | 18.85 |
+| Antonín Kinský | GK | 17 | 1530 | 0 | 0 | 0.00 | 18.47 |
+| Archie Gray | MID | 11 | 974 | 1 | 0 | 0.13 | 17.83 |
+| Pedro Porro Sauceda | DEF | 10 | 825 | 0 | 1 | 0.31 | 17.56 |
+
+## 9. Vuelta 1 — Comparativa ML Clásico vs. PyTorch (`LightGBM` vs. `TacticalMLP`)
+
+Evaluación estrictamente libre de fuga (`GroupKFold(n_splits=5)` agrupado por `player_id`, `StandardScaler` ajustado dentro de cada fold para el MLP) sobre `silver_fpl_match_logs` (Brentford, `era_role = 'train_frank'`, 1.268 filas, 51 jugadores únicos, target `bps_per_90`). Fuente: `reports/model_comparison_lgbm_vs_mlp.json`.
+
+| Modelo | OOF $R^2$ | OOF RMSE | OOF Spearman $\rho$ |
+| --- | --- | --- | --- |
+| LightGBM | 0.7049 | 6.2443 | 0.7940 |
+| PyTorch `TacticalMLP` | 0.7391 | 5.8716 | 0.7961 |
+
+**Conclusión clave:** `TacticalMLP` supera a `LightGBM` en todas las métricas fuera de muestra (`R² = 0.7391` frente a `0.7049`, reducción de RMSE de `6.2443` a `5.8716` y leve mejora en correlación de rangos Spearman $\rho$ de `0.7940` a `0.7961`).
+
+<!-- EXECUTIVE_REPORT_2027_START -->
+
+---
+
+## 10. Winter 2027 European Shortlist (9 Live Leagues)
+
+Highlight: **Samu Aghehowa (FC Porto, `PPL`)** — 9 PJ, 4 goles, 1 asistencia (`0.44 G/PJ`).
+
+| League | Player | Club | PJ | G | A | G/PJ |
+| --- | --- | --- | --- | --- | --- | --- |
+| BL1 | Patrik Schick | Bayer 04 Leverkusen | 14 | 14 | 2 | 1.00 |
+| CL | Kylian Mbappé | Real Madrid CF | 6 | 8 | 2 | 1.33 |
+| DED | Thom van Bergen | FC Groningen | 17 | 13 | 5 | 0.76 |
+| ELC | William Lankshear | Middlesbrough FC | 7 | 16 | 0 | 2.29 |
+| FL1 | Esteban Lepaul | Stade Rennais FC 1901 | 11 | 12 | 2 | 1.09 |
+| PD | Raphinha | FC Barcelona | 17 | 24 | 4 | 1.41 |
+| PL | Erling Haaland | Manchester City FC | 17 | 16 | 1 | 0.94 |
+| PPL | Vangelis Pavlidis | Sport Lisboa e Benfica | 15 | 18 | 5 | 1.20 |
+| SA | Donyell Malen | AS Roma | 15 | 14 | 3 | 0.93 |
+
+![European Live Scorers Shortlist](figures/europe_2627_scorers_shortlist.png)
+
+## 11. Loan Army & Academy Watch (2027/28)
+
+| Perfil | Club | Muestra | Producción | Alerta / Hallazgo |
+| --- | --- | --- | --- | --- |
+| **Mikey Moore** | 1. FC Köln | 804 min (Bundesliga) | `0.45 G+A/90` | Alerta de intensidad defensiva (`7.4°` pct) |
+| **Luca Williams-Barnett** | Tottenham Hotspur | 5 starts, 413 min | `1G/1A`, `0.41 xGI/90`, `24.41 BPS/90` | #2 en `BPS/90` del plantel (≥200 min) |
+
+## 12. Spurs 2026/27 — Load vs. Efficiency Matrix
+
+Medianas del plantel (`min >= 150`): `844` min | `19.36` BPS/90.
+
+- **Core High-Load:** Mohammed Kudus (21.9), Andrew Robertson (21.2), Mateus Fernandes (19.8)
+- **Underused High-Efficiency:** James Maddison (32.7), Luca Williams-Barnett (24.4), Sávio Moreira de Oliveira (22.1), Lucas Bergvall (20.5)
+- **High-Load / Low-Output:** Dominic Solanke-Mitchell (14.8), Omar Marmoush (16.7), Micky van de Ven (17.3), Sandro Tonali (17.4)
+
+![Spurs Load vs Efficiency Matrix](figures/spurs_2627_load_vs_efficiency.png)
+
+## 13. Model Autopsy (`PyTorch TacticalMLP` vs. `LightGBM`)
+
+- **PyTorch `TacticalMLP` (PRIMARY):** `R² = 0.7391` | `RMSE = 5.8716` | `Spearman ρ = 0.7961`
+- **LightGBM (Baseline):** `R² = 0.7049` | `RMSE = 6.2443` | `Spearman ρ = 0.7940`
+- **Error Audit:** Ambos modelos concentran sus mayores residuos absolutos en partidos atípicos de alto techo ofensivo (e.g. *Kevin Schade*, *Bryan Mbeumo*, *Yoane Wissa*), donde `TacticalMLP` reduce el error máximo en casi 10 puntos de `BPS/90` respecto a `LightGBM` (`47.75` vs `57.50`).
+
+<!-- EXECUTIVE_REPORT_2027_END -->

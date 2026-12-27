@@ -1,0 +1,120 @@
+{
+  "source_table": "silver_fpl_match_logs",
+  "target_column": "bps_per_90",
+  "n_rows": 1268,
+  "n_unique_players": 51,
+  "n_splits": 5,
+  "features": [
+    "is_home",
+    "minutes",
+    "xg_per_90",
+    "xa_per_90",
+    "xgi_per_90",
+    "expected_goals_conceded",
+    "influence",
+    "creativity",
+    "threat",
+    "ict_index",
+    "team_goals",
+    "opp_goals",
+    "pos_code"
+  ],
+  "models": {
+    "lightgbm": {
+      "oof_r2": 0.7049,
+      "oof_rmse": 6.2443,
+      "oof_spearman": 0.794
+    },
+    "pytorch_mlp": {
+      "oof_r2": 0.7391,
+      "oof_rmse": 5.8716,
+      "oof_spearman": 0.7961
+    }
+  },
+  "error_audit": {
+    "lightgbm_top5_worst": [
+      {
+        "player_id": "106",
+        "player_name": "Kevin Schade",
+        "match_date": "2024-11-30",
+        "y_true": 110.87,
+        "y_pred": 53.37,
+        "abs_error": 57.5
+      },
+      {
+        "player_id": "99",
+        "player_name": "Bryan Mbeumo",
+        "match_date": "2025-04-19",
+        "y_true": 86.0,
+        "y_pred": 47.112,
+        "abs_error": 38.888
+      },
+      {
+        "player_id": "110",
+        "player_name": "Yoane Wissa",
+        "match_date": "2024-09-14",
+        "y_true": 62.0,
+        "y_pred": 25.724,
+        "abs_error": 36.276
+      },
+      {
+        "player_id": "80",
+        "player_name": "Ivan Toney",
+        "match_date": "2022-09-03",
+        "y_true": 74.0,
+        "y_pred": 45.049,
+        "abs_error": 28.951
+      },
+      {
+        "player_id": "92",
+        "player_name": "Ethan Pinnock",
+        "match_date": "2023-05-28",
+        "y_true": 49.0,
+        "y_pred": 20.587,
+        "abs_error": 28.413
+      }
+    ],
+    "pytorch_mlp_top5_worst": [
+      {
+        "player_id": "106",
+        "player_name": "Kevin Schade",
+        "match_date": "2024-11-30",
+        "y_true": 110.87,
+        "y_pred": 63.122,
+        "abs_error": 47.748
+      },
+      {
+        "player_id": "92",
+        "player_name": "Ethan Pinnock",
+        "match_date": "2023-05-28",
+        "y_true": 49.0,
+        "y_pred": 19.165,
+        "abs_error": 29.835
+      },
+      {
+        "player_id": "99",
+        "player_name": "Bryan Mbeumo",
+        "match_date": "2025-04-19",
+        "y_true": 86.0,
+        "y_pred": 57.419,
+        "abs_error": 28.581
+      },
+      {
+        "player_id": "110",
+        "player_name": "Yoane Wissa",
+        "match_date": "2024-09-14",
+        "y_true": 62.0,
+        "y_pred": 34.282,
+        "abs_error": 27.718
+      },
+      {
+        "player_id": "90",
+        "player_name": "Kristoffer Ajer",
+        "match_date": "2024-05-11",
+        "y_true": 30.984,
+        "y_pred": 10.541,
+        "abs_error": 20.442
+      }
+    ]
+  }
+}
